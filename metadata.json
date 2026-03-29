@@ -1,0 +1,7 @@
+{
+  "name": "GoTravel - Travel Booking Platform",
+  "description": "A comprehensive travel booking platform for flights, hotels, trains, and buses with AI-powered recommendations.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

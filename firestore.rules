@@ -1,0 +1,117 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId}
+// Fields:
+//   - uid: string (required) - Firebase Auth UID
+//   - displayName: string (optional)
+//   - email: string (required)
+//   - phoneNumber: string (optional)
+//   - photoURL: string (optional)
+//   - role: string (required, enum: ['user', 'admin'])
+//   - createdAt: timestamp (required)
+//   - preferences: map (optional)
+//
+// Collection: bookings
+// Document ID: {bookingId}
+// Fields:
+//   - userId: string (required) - Reference to users collection
+//   - type: string (required, enum: ['flight', 'hotel', 'train', 'bus'])
+//   - status: string (required, enum: ['pending', 'confirmed', 'cancelled', 'completed'])
+//   - totalAmount: number (required)
+//   - currency: string (required)
+//   - bookingDate: timestamp (required)
+//   - details: map (required)
+//   - pnr: string (optional)
+//
+// Collection: flights
+// Document ID: {flightId}
+// Fields:
+//   - airline: string (required)
+//   - flightNumber: string (required)
+//   - origin: string (required)
+//   - destination: string (required)
+//   - departureTime: timestamp (required)
+//   - arrivalTime: timestamp (required)
+//   - price: number (required)
+//   - availableSeats: int (required)
+//
+// Collection: hotels
+// Document ID: {hotelId}
+// Fields:
+//   - name: string (required)
+//   - location: string (required)
+//   - rating: number (required)
+//   - pricePerNight: number (required)
+//   - amenities: list (required)
+//   - images: list (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "syedabdulazeez282004@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() < 100 &&
+             data.role in ['user', 'admin'];
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'type', 'status', 'totalAmount', 'bookingDate']) &&
+             data.userId == request.auth.uid &&
+             data.type in ['flight', 'hotel', 'train', 'bus'] &&
+             data.status in ['pending', 'confirmed', 'cancelled', 'completed'] &&
+             data.totalAmount is number && data.totalAmount >= 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == resource.data.role;
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidBooking(request.resource.data);
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()) && isValidBooking(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /flights/{flightId} {
+      allow read: if true; // Publicly searchable
+      allow write: if isAdmin();
+    }
+
+    match /hotels/{hotelId} {
+      allow read: if true; // Publicly searchable
+      allow write: if isAdmin();
+    }
+  }
+}

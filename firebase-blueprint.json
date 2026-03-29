@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile information and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth." },
+        "displayName": { "type": "string", "description": "User's full name." },
+        "email": { "type": "string", "format": "email", "description": "User's email address." },
+        "phoneNumber": { "type": "string", "description": "User's phone number." },
+        "photoURL": { "type": "string", "description": "User's profile picture URL." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "User's role in the system." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp." },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "currency": { "type": "string", "description": "Preferred currency (e.g., INR, USD)." },
+            "language": { "type": "string", "description": "Preferred language." }
+          }
+        }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Booking": {
+      "title": "Travel Booking",
+      "description": "Details of a travel booking (flight, hotel, etc.).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique booking ID." },
+        "userId": { "type": "string", "description": "ID of the user who made the booking." },
+        "type": { "type": "string", "enum": ["flight", "hotel", "train", "bus"], "description": "Type of booking." },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled", "completed"], "description": "Booking status." },
+        "totalAmount": { "type": "number", "description": "Total price of the booking." },
+        "currency": { "type": "string", "description": "Currency of the transaction." },
+        "bookingDate": { "type": "string", "format": "date-time", "description": "When the booking was made." },
+        "details": { "type": "object", "description": "Specific details for the booking type (e.g., flight number, hotel name)." },
+        "pnr": { "type": "string", "description": "Passenger Name Record or confirmation number." }
+      },
+      "required": ["userId", "type", "status", "totalAmount", "bookingDate"]
+    },
+    "Flight": {
+      "title": "Flight Information",
+      "description": "Details of a flight.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique flight ID." },
+        "airline": { "type": "string", "description": "Airline name." },
+        "flightNumber": { "type": "string", "description": "Flight number." },
+        "origin": { "type": "string", "description": "Origin airport code." },
+        "destination": { "type": "string", "description": "Destination airport code." },
+        "departureTime": { "type": "string", "format": "date-time", "description": "Departure time." },
+        "arrivalTime": { "type": "string", "format": "date-time", "description": "Arrival time." },
+        "price": { "type": "number", "description": "Base price for the flight." },
+        "availableSeats": { "type": "integer", "description": "Number of seats remaining." }
+      },
+      "required": ["airline", "flightNumber", "origin", "destination", "departureTime", "arrivalTime", "price"]
+    },
+    "Hotel": {
+      "title": "Hotel Information",
+      "description": "Details of a hotel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique hotel ID." },
+        "name": { "type": "string", "description": "Hotel name." },
+        "location": { "type": "string", "description": "City or area." },
+        "rating": { "type": "number", "description": "Star rating (1-5)." },
+        "pricePerNight": { "type": "number", "description": "Price per night." },
+        "amenities": { "type": "array", "items": { "type": "string" }, "description": "List of amenities." },
+        "images": { "type": "array", "items": { "type": "string" }, "description": "URLs of hotel images." }
+      },
+      "required": ["name", "location", "rating", "pricePerNight"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "All travel bookings."
+    },
+    "/flights/{flightId}": {
+      "schema": "Flight",
+      "description": "Available flights."
+    },
+    "/hotels/{hotelId}": {
+      "schema": "Hotel",
+      "description": "Available hotels."
+    }
+  }
+}
